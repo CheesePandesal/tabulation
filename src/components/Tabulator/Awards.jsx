@@ -324,24 +324,39 @@ const Awards = () => {
         doc.setFillColor(128, 0, 128);
         doc.rect(20, y, 170, 8, "F");
 
-        // Add title text
+        // Add title text (centered)
         doc.setTextColor(255, 255, 255);
         doc.setFontSize(12);
         doc.setFont("helvetica", "bold");
-        doc.text(title, 25, y + 5.5);
+        doc.text(title, 105, y + 5.5, { align: "center" }); // Center at x=105 (middle of 20+170/2)
         y += 12;
 
-        // Table dimensions for side-by-side layout
-        const tableWidth = 75; // Width for each table
+        // Table dimensions for side-by-side layout - extend to full background width
+        const totalBackgroundWidth = 170; // Full background width
+        const tableWidth = 82.5; // Width for each table (increased to use extra space from reduced gap)
+        const gapBetweenTables = 5; // Gap between MR and MS tables (reduced from 10mm)
         const mrStartX = 20;
-        const msStartX = 105;
-        const colWidths = [10, 12, 12, 12, 12, 12, 15]; // Adjusted for smaller tables
+        const msStartX = mrStartX + tableWidth + gapBetweenTables; // Position MS table with gap
+        const colWidths = [8, 12, 12, 12, 12, 12, 14.5]; // Adjusted for new table width (total = 82.5)
 
         // MR. CASTECRIM Table (Left side)
         doc.setTextColor(0, 0, 0);
         doc.setFontSize(9);
         doc.setFont("helvetica", "bold");
-        doc.text("MR. CASTECRIM", mrStartX, y);
+        
+        // Draw border around MR. CASTECRIM title
+        const mrTitleHeight = 6;
+        doc.setDrawColor(0, 0, 0);
+        doc.setLineWidth(0.5);
+        doc.rect(mrStartX, y - 2, tableWidth, mrTitleHeight);
+        
+        // Center the title text within the bordered area
+        const mrTitleText = "MR. CASTECRIM";
+        const mrTitleWidth = doc.getTextWidth(mrTitleText);
+        const mrTitleX = mrStartX + (tableWidth - mrTitleWidth) / 2;
+        doc.text(mrTitleText, mrTitleX, y + 1);
+        
+        y += mrTitleHeight - 2; // Move down to start of header row (no gap, account for title box border)
 
         // MR table headers
         const mrHeaders = [
@@ -355,8 +370,28 @@ const Awards = () => {
         ];
         let x = mrStartX;
 
+        // Draw header row border (horizontal and vertical lines)
+        doc.setDrawColor(0, 0, 0);
+        doc.setLineWidth(0.5);
+        // Bottom border
+        doc.line(mrStartX, y + 4, mrStartX + tableWidth, y + 4);
+        // Left border
+        doc.line(mrStartX, y, mrStartX, y + 4);
+        // Right border
+        doc.line(mrStartX + tableWidth, y, mrStartX + tableWidth, y + 4);
+
+        // Draw column borders for header row
+        let mrHeaderCurrentX = mrStartX;
         mrHeaders.forEach((header, index) => {
-          doc.text(header, x + colWidths[index] / 2, y + 5, { align: "center" });
+          // Draw vertical line for each column
+          doc.line(mrHeaderCurrentX, y, mrHeaderCurrentX, y + 4);
+          mrHeaderCurrentX += colWidths[index];
+        });
+        // Draw final vertical line
+        doc.line(mrHeaderCurrentX, y, mrHeaderCurrentX, y + 4);
+
+        mrHeaders.forEach((header, index) => {
+          doc.text(header, x + colWidths[index] / 2, y + 2.5, { align: "center" });
           x += colWidths[index];
         });
 
@@ -381,11 +416,26 @@ const Awards = () => {
             participant.total_score + "%",
           ];
 
-          // Highlight winner with background color
+          // Highlight winner with background color FIRST
           if (isWinner) {
             doc.setFillColor(200, 200, 255); // Light blue background
-            doc.rect(mrStartX, y + 8 + rowIndex * 5, tableWidth, 5, "F");
+            doc.rect(mrStartX, y + 4 + rowIndex * 5, tableWidth, 5, "F");
           }
+
+          // Draw row border AFTER background
+          doc.setDrawColor(0, 0, 0);
+          doc.setLineWidth(0.3);
+          doc.rect(mrStartX, y + 4 + rowIndex * 5, tableWidth, 5);
+
+          // Draw column borders for data rows AFTER background
+          let mrDataCurrentX = mrStartX;
+          mrHeaders.forEach((header, index) => {
+            // Draw vertical line for each column
+            doc.line(mrDataCurrentX, y + 4 + rowIndex * 5, mrDataCurrentX, y + 9 + rowIndex * 5);
+            mrDataCurrentX += colWidths[index];
+          });
+          // Draw final vertical line
+          doc.line(mrDataCurrentX, y + 4 + rowIndex * 5, mrDataCurrentX, y + 9 + rowIndex * 5);
 
           row.forEach((cell, index) => {
             if (isWinner) {
@@ -393,7 +443,7 @@ const Awards = () => {
             } else {
               doc.setFont("helvetica", "normal");
             }
-            doc.text(cell.toString(), x + colWidths[index] / 2, y + 10.5 + rowIndex * 5, {
+            doc.text(cell.toString(), x + colWidths[index] / 2, y + 6.5 + rowIndex * 5, {
               align: "center",
             });
             x += colWidths[index];
@@ -401,8 +451,24 @@ const Awards = () => {
         });
 
         // MS. CASTECRIM Table (Right side)
+        // Use the same y position as MR. CASTECRIM title
+        const msTitleY = startY + 12; // Same as MR. CASTECRIM title
         doc.setFont("helvetica", "bold");
-        doc.text("MS. CASTECRIM", msStartX, y);
+        
+        // Draw border around MS. CASTECRIM title
+        const msTitleHeight = 6;
+        doc.setDrawColor(0, 0, 0);
+        doc.setLineWidth(0.5);
+        doc.rect(msStartX, msTitleY - 2, tableWidth, msTitleHeight);
+        
+        // Center the title text within the bordered area
+        const msTitleText = "MS. CASTECRIM";
+        const msTitleWidth = doc.getTextWidth(msTitleText);
+        const msTitleX = msStartX + (tableWidth - msTitleWidth) / 2;
+        doc.text(msTitleText, msTitleX, msTitleY + 1);
+        
+        // Calculate the exact position where header should start (bottom of title box)
+        const msHeaderStartY = msTitleY + msTitleHeight - 2;
 
         // MS table headers
         const msHeaders = [
@@ -416,8 +482,31 @@ const Awards = () => {
         ];
         x = msStartX;
 
+        // Use the calculated position for MS headers
+        const msHeaderY = msHeaderStartY;
+        
+        // Draw header row border (horizontal and vertical lines)
+        doc.setDrawColor(0, 0, 0);
+        doc.setLineWidth(0.5);
+        // Bottom border
+        doc.line(msStartX, msHeaderY + 4, msStartX + tableWidth, msHeaderY + 4);
+        // Left border
+        doc.line(msStartX, msHeaderY, msStartX, msHeaderY + 4);
+        // Right border
+        doc.line(msStartX + tableWidth, msHeaderY, msStartX + tableWidth, msHeaderY + 4);
+
+        // Draw column borders for header row
+        let msHeaderCurrentX = msStartX;
         msHeaders.forEach((header, index) => {
-          doc.text(header, x + colWidths[index] / 2, y + 5, { align: "center" });
+          // Draw vertical line for each column
+          doc.line(msHeaderCurrentX, msHeaderY, msHeaderCurrentX, msHeaderY + 4);
+          msHeaderCurrentX += colWidths[index];
+        });
+        // Draw final vertical line
+        doc.line(msHeaderCurrentX, msHeaderY, msHeaderCurrentX, msHeaderY + 4);
+
+        msHeaders.forEach((header, index) => {
+          doc.text(header, x + colWidths[index] / 2, msHeaderY + 2.5, { align: "center" });
           x += colWidths[index];
         });
 
@@ -442,11 +531,26 @@ const Awards = () => {
             participant.total_score + "%",
           ];
 
-          // Highlight winner with background color
+          // Highlight winner with background color FIRST
           if (isWinner) {
             doc.setFillColor(255, 200, 255); // Light pink background
-            doc.rect(msStartX, y + 8 + rowIndex * 5, tableWidth, 5, "F");
+            doc.rect(msStartX, msHeaderY + 4 + rowIndex * 5, tableWidth, 5, "F");
           }
+
+          // Draw row border AFTER background
+          doc.setDrawColor(0, 0, 0);
+          doc.setLineWidth(0.3);
+          doc.rect(msStartX, msHeaderY + 4 + rowIndex * 5, tableWidth, 5);
+
+          // Draw column borders for data rows AFTER background
+          let msDataCurrentX = msStartX;
+          msHeaders.forEach((header, index) => {
+            // Draw vertical line for each column
+            doc.line(msDataCurrentX, msHeaderY + 4 + rowIndex * 5, msDataCurrentX, msHeaderY + 9 + rowIndex * 5);
+            msDataCurrentX += colWidths[index];
+          });
+          // Draw final vertical line
+          doc.line(msDataCurrentX, msHeaderY + 4 + rowIndex * 5, msDataCurrentX, msHeaderY + 9 + rowIndex * 5);
 
           row.forEach((cell, index) => {
             if (isWinner) {
@@ -454,7 +558,7 @@ const Awards = () => {
             } else {
               doc.setFont("helvetica", "normal");
             }
-            doc.text(cell.toString(), x + colWidths[index] / 2, y + 10.5 + rowIndex * 5, {
+            doc.text(cell.toString(), x + colWidths[index] / 2, msHeaderY + 6.5 + rowIndex * 5, {
               align: "center",
             });
             x += colWidths[index];
