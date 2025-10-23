@@ -491,71 +491,8 @@ const GenerateMsCastecrimReport = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Left Side - Summary Table */}
-        <div className="bg-white rounded-lg shadow-sm border">
-          <div className="p-4 border-b">
-            <h2 className="text-xl font-bold text-gray-900">
-              Preliminary Coronation
-            </h2>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="bg-gray-50">
-                  <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 border-r">
-                    MISS
-                  </th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900 border-r">
-                    40%
-                  </th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900 border-r">
-                    60%
-                  </th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900 border-r">
-                    TOTAL
-                  </th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900 border-r">
-                    RANKING
-                  </th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900">
-                    TITLE
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {combinedData.map((participant) => (
-                  <tr
-                    key={participant.participant_number}
-                    className="border-b hover:bg-gray-50"
-                  >
-                    <td className="px-4 py-3 text-sm font-medium text-gray-900 border-r">
-                      {participant.participant_number}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-900 text-center border-r">
-                      {participant.preliminary_40.toFixed(2)}%
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-900 text-center border-r">
-                      {participant.coronation_60.toFixed(2)}%
-                    </td>
-                    <td className="px-4 py-3 text-sm font-semibold text-gray-900 text-center border-r">
-                      {participant.total.toFixed(2)}%
-                    </td>
-                    <td className="px-4 py-3 text-sm font-semibold text-gray-900 text-center border-r">
-                      {participant.ranking}
-                    </td>
-                    <td className="px-4 py-3 text-sm font-semibold text-gray-900 text-center">
-                      {participant.title}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Right Side - Detailed Tables */}
-        <div className="space-y-6">
+      {/* Detailed Tables - Side by Side */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
           {/* Preliminary Pageant Table */}
           <div className="bg-white rounded-lg shadow-sm border">
             <div className="p-4 border-b bg-pink-600">
@@ -729,6 +666,64 @@ const GenerateMsCastecrimReport = () => {
               </table>
             </div>
           </div>
+        </div>
+
+      {/* Final Results Table - Full Width */}
+      <div className="bg-white rounded-lg shadow-sm border mb-6">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="bg-gray-50">
+                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 border-r">
+                  MISS
+                </th>
+                <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900 border-r">
+                  PRELIMINARY<br />
+                  <span className="text-xs font-normal">40%</span>
+                </th>
+                <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900 border-r">
+                  CORONATION<br />
+                  <span className="text-xs font-normal">60%</span>
+                </th>
+                <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900 border-r">
+                  TOTAL
+                </th>
+                <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900 border-r">
+                  RANKING
+                </th>
+                <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900">
+                  TITLE
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {combinedData.map((participant) => (
+                <tr
+                  key={participant.participant_number}
+                  className="border-b hover:bg-gray-50"
+                >
+                  <td className="px-4 py-3 text-sm font-medium text-gray-900 border-r">
+                    {participant.participant_number}
+                  </td>
+                  <td className="px-4 py-3 text-sm text-gray-900 text-center border-r">
+                    {participant.preliminary_40.toFixed(2)}%
+                  </td>
+                  <td className="px-4 py-3 text-sm text-gray-900 text-center border-r">
+                    {participant.coronation_60.toFixed(2)}%
+                  </td>
+                  <td className="px-4 py-3 text-sm font-semibold text-gray-900 text-center border-r">
+                    {participant.total.toFixed(2)}%
+                  </td>
+                  <td className="px-4 py-3 text-sm font-semibold text-gray-900 text-center border-r">
+                    {participant.ranking}
+                  </td>
+                  <td className="px-4 py-3 text-sm font-semibold text-gray-900 text-center">
+                    {participant.title}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
 

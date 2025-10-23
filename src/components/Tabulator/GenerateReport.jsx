@@ -180,6 +180,17 @@ const GenerateReport = () => {
 
   const handleGenerateReport = () => {
     try {
+      // Check if data is available
+      if (!preliminaryData || preliminaryData.length === 0) {
+        toast.error("No preliminary data available");
+        return;
+      }
+      
+      if (!coronationData || coronationData.length === 0) {
+        toast.error("No coronation data available");
+        return;
+      }
+
       // Create PDF document in portrait orientation
       const doc = new jsPDF({
         orientation: "portrait",
@@ -191,59 +202,221 @@ const GenerateReport = () => {
       doc.setFontSize(16);
       doc.setFont("helvetica", "bold");
 
-      // Helper function to add table
-      const addTable = (title, subtitle, headers, data, startY) => {
+      // Helper function to add side-by-side tables
+      const addSideBySideTables = (title, prelimData, coronData, startY) => {
         let y = startY;
 
         // Add title background (blue-green)
         doc.setFillColor(0, 100, 150);
         doc.rect(20, y, 170, 8, "F");
 
-        // Add title text
+        // Add title text (centered)
         doc.setTextColor(255, 255, 255);
-        doc.setFontSize(11);
+        doc.setFontSize(12);
         doc.setFont("helvetica", "bold");
-        doc.text(title, 25, y + 5.5);
-
-        if (subtitle) {
-          doc.text(subtitle, 160, y + 5.5);
-        }
-
+        doc.text(title, 105, y + 5.5, { align: "center" }); // Center at x=105 (middle of 20+170/2)
         y += 12;
 
-        // Add table headers
+        // Table dimensions for side-by-side layout
+        const tableWidth = 82.5; // Width for each table
+        const gapBetweenTables = 5; // Gap between tables
+        const prelimStartX = 20;
+        const coronStartX = prelimStartX + tableWidth + gapBetweenTables;
+        const colWidths = [8, 12, 12, 12, 12, 12, 14.5]; // Adjusted for new table width (total = 82.5)
+
+        // PRELIMINARY PAGEANT Table (Left side)
         doc.setTextColor(0, 0, 0);
-        doc.setFontSize(10);
+        doc.setFontSize(9);
         doc.setFont("helvetica", "bold");
+        
+        // Draw border around PRELIMINARY title
+        const prelimTitleHeight = 6;
+        doc.setDrawColor(0, 0, 0);
+        doc.setLineWidth(0.5);
+        doc.rect(prelimStartX, y - 2, tableWidth, prelimTitleHeight);
+        
+        // Center the title text within the bordered area
+        const prelimTitleText = "PRELIMINARY PAGEANT";
+        const prelimTitleWidth = doc.getTextWidth(prelimTitleText);
+        const prelimTitleX = prelimStartX + (tableWidth - prelimTitleWidth) / 2;
+        doc.text(prelimTitleText, prelimTitleX, y + 1);
+        
+        y += prelimTitleHeight - 2;
 
-        const colWidths = [18, 22, 22, 22, 22, 22, 28, 22];
-        let x = 20;
+        // Preliminary table headers
+        const prelimHeaders = ["MALE", "J1", "J2", "J3", "J4", "J5", "AVG", "40%"];
+        let x = prelimStartX;
 
-        headers.forEach((header, index) => {
-          doc.text(header, x + colWidths[index] / 2, y, { align: "center" });
+        // Draw header row border (horizontal and vertical lines)
+        doc.setDrawColor(0, 0, 0);
+        doc.setLineWidth(0.5);
+        doc.line(prelimStartX, y + 4, prelimStartX + tableWidth, y + 4);
+        doc.line(prelimStartX, y, prelimStartX, y + 4);
+        doc.line(prelimStartX + tableWidth, y, prelimStartX + tableWidth, y + 4);
+
+        // Draw column borders for header row
+        let prelimHeaderCurrentX = prelimStartX;
+        prelimHeaders.forEach((header, index) => {
+          if (prelimHeaderCurrentX >= 0 && y >= 0) {
+            doc.line(prelimHeaderCurrentX, y, prelimHeaderCurrentX, y + 4);
+          }
+          prelimHeaderCurrentX += colWidths[index];
+        });
+        if (prelimHeaderCurrentX >= 0 && y >= 0) {
+          doc.line(prelimHeaderCurrentX, y, prelimHeaderCurrentX, y + 4);
+        }
+
+        prelimHeaders.forEach((header, index) => {
+          const textX = x + colWidths[index] / 2;
+          const textY = y + 2.5;
+          if (textX >= 0 && textY >= 0 && header) {
+            doc.text(header, textX, textY, { align: "center" });
+          }
           x += colWidths[index];
         });
 
-        y += 5;
-
-        // Add table data
+        // Preliminary table data
         doc.setFont("helvetica", "normal");
-        data.forEach((row) => {
-          x = 20;
+        prelimData.forEach((dataRow, rowIndex) => {
+          x = prelimStartX;
+          const row = [
+            dataRow[0], // MALE
+            dataRow[1], // J1
+            dataRow[2], // J2
+            dataRow[3], // J3
+            dataRow[4], // J4
+            dataRow[5], // J5
+            dataRow[6], // AVERAGE
+            dataRow[7], // 40%
+          ];
+
+          // Draw row border
+          doc.setDrawColor(0, 0, 0);
+          doc.setLineWidth(0.3);
+          doc.rect(prelimStartX, y + 4 + rowIndex * 5, tableWidth, 5);
+
+          // Draw column borders for data rows
+          let prelimDataCurrentX = prelimStartX;
+          prelimHeaders.forEach((header, index) => {
+            if (prelimDataCurrentX >= 0 && (y + 4 + rowIndex * 5) >= 0) {
+              doc.line(prelimDataCurrentX, y + 4 + rowIndex * 5, prelimDataCurrentX, y + 9 + rowIndex * 5);
+            }
+            prelimDataCurrentX += colWidths[index];
+          });
+          if (prelimDataCurrentX >= 0 && (y + 4 + rowIndex * 5) >= 0) {
+            doc.line(prelimDataCurrentX, y + 4 + rowIndex * 5, prelimDataCurrentX, y + 9 + rowIndex * 5);
+          }
+
           row.forEach((cell, index) => {
-            const alignment = index === 0 ? "left" : "center";
-            doc.text(cell.toString(), x + colWidths[index] / 2, y, {
-              align: alignment,
-            });
+            const textX = x + colWidths[index] / 2;
+            const textY = y + 6.5 + rowIndex * 5;
+            if (textX >= 0 && textY >= 0 && cell !== null && cell !== undefined) {
+              doc.text(cell.toString(), textX, textY, {
+                align: "center",
+              });
+            }
             x += colWidths[index];
           });
-          y += 5;
         });
 
-        return y + 3;
+        // CORONATION Table (Right side)
+        const coronTitleY = startY + 12;
+        doc.setFont("helvetica", "bold");
+        
+        // Draw border around CORONATION title
+        const coronTitleHeight = 6;
+        doc.setDrawColor(0, 0, 0);
+        doc.setLineWidth(0.5);
+        doc.rect(coronStartX, coronTitleY - 2, tableWidth, coronTitleHeight);
+        
+        // Center the title text within the bordered area
+        const coronTitleText = "CORONATION";
+        const coronTitleWidth = doc.getTextWidth(coronTitleText);
+        const coronTitleX = coronStartX + (tableWidth - coronTitleWidth) / 2;
+        doc.text(coronTitleText, coronTitleX, coronTitleY + 1);
+        
+        const coronHeaderStartY = coronTitleY + coronTitleHeight - 2;
+
+        // Coronation table headers
+        const coronHeaders = ["MALE", "J1", "J2", "J3", "J4", "J5", "AVG", "60%"];
+        x = coronStartX;
+
+        // Draw header row border
+        doc.setDrawColor(0, 0, 0);
+        doc.setLineWidth(0.5);
+        doc.line(coronStartX, coronHeaderStartY + 4, coronStartX + tableWidth, coronHeaderStartY + 4);
+        doc.line(coronStartX, coronHeaderStartY, coronStartX, coronHeaderStartY + 4);
+        doc.line(coronStartX + tableWidth, coronHeaderStartY, coronStartX + tableWidth, coronHeaderStartY + 4);
+
+        // Draw column borders for header row
+        let coronHeaderCurrentX = coronStartX;
+        coronHeaders.forEach((header, index) => {
+          if (coronHeaderCurrentX >= 0 && coronHeaderStartY >= 0) {
+            doc.line(coronHeaderCurrentX, coronHeaderStartY, coronHeaderCurrentX, coronHeaderStartY + 4);
+          }
+          coronHeaderCurrentX += colWidths[index];
+        });
+        if (coronHeaderCurrentX >= 0 && coronHeaderStartY >= 0) {
+          doc.line(coronHeaderCurrentX, coronHeaderStartY, coronHeaderCurrentX, coronHeaderStartY + 4);
+        }
+
+        coronHeaders.forEach((header, index) => {
+          const textX = x + colWidths[index] / 2;
+          const textY = coronHeaderStartY + 2.5;
+          if (textX >= 0 && textY >= 0 && header) {
+            doc.text(header, textX, textY, { align: "center" });
+          }
+          x += colWidths[index];
+        });
+
+        // Coronation table data
+        doc.setFont("helvetica", "normal");
+        coronData.forEach((dataRow, rowIndex) => {
+          x = coronStartX;
+          const row = [
+            dataRow[0], // MALE
+            dataRow[1], // J1
+            dataRow[2], // J2
+            dataRow[3], // J3
+            dataRow[4], // J4
+            dataRow[5], // J5
+            dataRow[6], // AVERAGE
+            dataRow[7], // 60%
+          ];
+
+          // Draw row border
+          doc.setDrawColor(0, 0, 0);
+          doc.setLineWidth(0.3);
+          doc.rect(coronStartX, coronHeaderStartY + 4 + rowIndex * 5, tableWidth, 5);
+
+          // Draw column borders for data rows
+          let coronDataCurrentX = coronStartX;
+          coronHeaders.forEach((header, index) => {
+            if (coronDataCurrentX >= 0 && (coronHeaderStartY + 4 + rowIndex * 5) >= 0) {
+              doc.line(coronDataCurrentX, coronHeaderStartY + 4 + rowIndex * 5, coronDataCurrentX, coronHeaderStartY + 9 + rowIndex * 5);
+            }
+            coronDataCurrentX += colWidths[index];
+          });
+          if (coronDataCurrentX >= 0 && (coronHeaderStartY + 4 + rowIndex * 5) >= 0) {
+            doc.line(coronDataCurrentX, coronHeaderStartY + 4 + rowIndex * 5, coronDataCurrentX, coronHeaderStartY + 9 + rowIndex * 5);
+          }
+
+          row.forEach((cell, index) => {
+            const textX = x + colWidths[index] / 2;
+            const textY = coronHeaderStartY + 6.5 + rowIndex * 5;
+            if (textX >= 0 && textY >= 0 && cell !== null && cell !== undefined) {
+              doc.text(cell.toString(), textX, textY, {
+                align: "center",
+              });
+            }
+            x += colWidths[index];
+          });
+        });
+
+        return y + 40;
       };
 
-      // Helper function to add summary table
+      // Helper function to add summary table with borders
       const addSummaryTable = (title, headers, data, startY) => {
         let y = startY;
 
@@ -251,31 +424,60 @@ const GenerateReport = () => {
         doc.setFillColor(0, 100, 150);
         doc.rect(20, y, 170, 8, "F");
 
-        // Add title text
+        // Add title text (centered)
         doc.setTextColor(255, 255, 255);
-        doc.setFontSize(11);
+        doc.setFontSize(12);
         doc.setFont("helvetica", "bold");
-        doc.text(title, 25, y + 5.5);
+        doc.text(title, 105, y + 5.5, { align: "center" }); // Center at x=105 (middle of 20+170/2)
         y += 12;
 
-        // Add table headers
+        // Add table headers with borders
         doc.setTextColor(0, 0, 0);
         doc.setFontSize(10);
         doc.setFont("helvetica", "bold");
         const colWidths = [18, 28, 28, 28, 28, 35];
         let x = 20;
 
+        // Draw header row border
+        doc.setDrawColor(0, 0, 0);
+        doc.setLineWidth(0.5);
+        doc.line(20, y + 4, 20 + 170, y + 4);
+        doc.line(20, y, 20, y + 4);
+        doc.line(20 + 170, y, 20 + 170, y + 4);
+
+        // Draw column borders for header row
+        let headerCurrentX = 20;
         headers.forEach((header, index) => {
-          doc.text(header, x + colWidths[index] / 2, y, { align: "center" });
+          doc.line(headerCurrentX, y, headerCurrentX, y + 4);
+          headerCurrentX += colWidths[index];
+        });
+        doc.line(headerCurrentX, y, headerCurrentX, y + 4);
+
+        headers.forEach((header, index) => {
+          doc.text(header, x + colWidths[index] / 2, y + 2.5, { align: "center" });
           x += colWidths[index];
         });
 
         y += 5;
 
-        // Add table data
+        // Add table data with borders
         doc.setFont("helvetica", "normal");
-        data.forEach((row) => {
+        data.forEach((row, rowIndex) => {
           x = 20;
+          
+          // Draw row border
+          doc.setDrawColor(0, 0, 0);
+          doc.setLineWidth(0.3);
+          doc.rect(20, y + 4 + rowIndex * 5, 170, 5);
+
+          // Draw column borders for data rows
+          let dataCurrentX = 20;
+          headers.forEach((header, index) => {
+            doc.line(dataCurrentX, y + 4 + rowIndex * 5, dataCurrentX, y + 9 + rowIndex * 5);
+            dataCurrentX += colWidths[index];
+          });
+          doc.line(dataCurrentX, y + 4 + rowIndex * 5, dataCurrentX, y + 9 + rowIndex * 5);
+
           row.forEach((cell, index) => {
             const alignment = index === 0 ? "left" : "center";
             const isBold = index >= 3; // TOTAL, RANKING, TITLE columns are bold
@@ -284,15 +486,14 @@ const GenerateReport = () => {
             } else {
               doc.setFont("helvetica", "normal");
             }
-            doc.text(cell.toString(), x + colWidths[index] / 2, y, {
+            doc.text(cell.toString(), x + colWidths[index] / 2, y + 6.5 + rowIndex * 5, {
               align: alignment,
             });
             x += colWidths[index];
           });
-          y += 5;
         });
 
-        return y + 3;
+        return y + 40;
       };
 
       let currentY = 10;
@@ -303,93 +504,80 @@ const GenerateReport = () => {
       doc.text("MR. CASTECRIM", 20, currentY);
       currentY += 15;
 
-      // PRELIMINARY PAGEANT Table
-      const preliminaryHeaders = [
-        "MALE",
-        "JUDGE 1",
-        "JUDGE 2",
-        "JUDGE 3",
-        "JUDGE 4",
-        "JUDGE 5",
-        "AVERAGE",
-        "40%",
-      ];
+      // Prepare data for side-by-side tables
       const preliminaryTableData = preliminaryData.map((participant) => {
-        const average = calculateAverage([
-          participant.judge_1_score,
-          participant.judge_2_score,
-          participant.judge_3_score,
-          participant.judge_4_score,
-          participant.judge_5_score,
-        ]);
-        const percentage = (average / 100) * 40;
+        try {
+          const average = calculateAverage([
+            participant.judge_1_score,
+            participant.judge_2_score,
+            participant.judge_3_score,
+            participant.judge_4_score,
+            participant.judge_5_score,
+          ]);
+          const percentage = (average / 100) * 40;
 
-        return [
-          participant.participant_number,
-          (participant.judge_1_score || 0).toFixed(2),
-          (participant.judge_2_score || 0).toFixed(2),
-          (participant.judge_3_score || 0).toFixed(2),
-          (participant.judge_4_score || 0).toFixed(2),
-          (participant.judge_5_score || 0).toFixed(2),
-          average.toFixed(2),
-          percentage.toFixed(2) + "%",
-        ];
+          return [
+            participant.participant_number || 0,
+            (participant.judge_1_score || 0).toFixed(2),
+            (participant.judge_2_score || 0).toFixed(2),
+            (participant.judge_3_score || 0).toFixed(2),
+            (participant.judge_4_score || 0).toFixed(2),
+            (participant.judge_5_score || 0).toFixed(2),
+            average.toFixed(2),
+            percentage.toFixed(2) + "%",
+          ];
+        } catch (error) {
+          console.error("Error processing preliminary data for participant:", participant, error);
+          return [0, "0.00", "0.00", "0.00", "0.00", "0.00", "0.00", "0.00%"];
+        }
       });
 
-      currentY = addTable(
-        "PRELIMINARY PAGEANT",
-        "",
-        preliminaryHeaders,
-        preliminaryTableData,
-        currentY
-      );
-
-      // CORONATION Table
-      const coronationHeaders = [
-        "MALE",
-        "JUDGE 1",
-        "JUDGE 2",
-        "JUDGE 3",
-        "JUDGE 4",
-        "JUDGE 5",
-        "AVERAGE",
-        "60%",
-      ];
       const coronationTableData = coronationData.map((participant) => {
-        const average = calculateAverage([
-          participant.judge_1_score,
-          participant.judge_2_score,
-          participant.judge_3_score,
-          participant.judge_4_score,
-          participant.judge_5_score,
-        ]);
-        const percentage = (average / 100) * 60;
+        try {
+          const average = calculateAverage([
+            participant.judge_1_score,
+            participant.judge_2_score,
+            participant.judge_3_score,
+            participant.judge_4_score,
+            participant.judge_5_score,
+          ]);
+          const percentage = (average / 100) * 60;
 
-        return [
-          participant.participant_number,
-          (participant.judge_1_score || 0).toFixed(2),
-          (participant.judge_2_score || 0).toFixed(2),
-          (participant.judge_3_score || 0).toFixed(2),
-          (participant.judge_4_score || 0).toFixed(2),
-          (participant.judge_5_score || 0).toFixed(2),
-          average.toFixed(2),
-          percentage.toFixed(2) + "%",
-        ];
+          return [
+            participant.participant_number || 0,
+            (participant.judge_1_score || 0).toFixed(2),
+            (participant.judge_2_score || 0).toFixed(2),
+            (participant.judge_3_score || 0).toFixed(2),
+            (participant.judge_4_score || 0).toFixed(2),
+            (participant.judge_5_score || 0).toFixed(2),
+            average.toFixed(2),
+            percentage.toFixed(2) + "%",
+          ];
+        } catch (error) {
+          console.error("Error processing coronation data for participant:", participant, error);
+          return [0, "0.00", "0.00", "0.00", "0.00", "0.00", "0.00", "0.00%"];
+        }
       });
 
-      currentY = addTable(
-        "CORONATION",
-        "",
-        coronationHeaders,
-        coronationTableData,
-        currentY
-      );
+      // Add side-by-side tables
+      try {
+        currentY = addSideBySideTables(
+          "MR. CASTECRIM SCORING",
+          preliminaryTableData,
+          coronationTableData,
+          currentY
+        );
+      } catch (error) {
+        console.error("Error generating side-by-side tables:", error);
+        toast.error("Error generating tables");
+        return;
+      }
 
       // Preliminary Coronation Summary Table
       const summaryHeaders = [
         "MALE",
-        "40%",
-        "60%",
+        "PRELIMINARY\n40%",
+        "CORONATION\n60%",
         "TOTAL",
         "RANKING",
         "TITLE",
@@ -404,7 +592,7 @@ const GenerateReport = () => {
       ]);
 
       currentY = addSummaryTable(
-        "Preliminary Coronation",
+        "FINAL RESULTS",
         summaryHeaders,
         summaryTableData,
         currentY
@@ -491,71 +679,8 @@ const GenerateReport = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Left Side - Summary Table */}
-        <div className="bg-white rounded-lg shadow-sm border">
-          <div className="p-4 border-b">
-            <h2 className="text-xl font-bold text-gray-900">
-              Preliminary Coronation
-            </h2>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="bg-gray-50">
-                  <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 border-r">
-                    MALE
-                  </th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900 border-r">
-                    40%
-                  </th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900 border-r">
-                    60%
-                  </th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900 border-r">
-                    TOTAL
-                  </th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900 border-r">
-                    RANKING
-                  </th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900">
-                    TITLE
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {combinedData.map((participant) => (
-                  <tr
-                    key={participant.participant_number}
-                    className="border-b hover:bg-gray-50"
-                  >
-                    <td className="px-4 py-3 text-sm font-medium text-gray-900 border-r">
-                      {participant.participant_number}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-900 text-center border-r">
-                      {participant.preliminary_40.toFixed(2)}%
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-900 text-center border-r">
-                      {participant.coronation_60.toFixed(2)}%
-                    </td>
-                    <td className="px-4 py-3 text-sm font-semibold text-gray-900 text-center border-r">
-                      {participant.total.toFixed(2)}%
-                    </td>
-                    <td className="px-4 py-3 text-sm font-semibold text-gray-900 text-center border-r">
-                      {participant.ranking}
-                    </td>
-                    <td className="px-4 py-3 text-sm font-semibold text-gray-900 text-center">
-                      {participant.title}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Right Side - Detailed Tables */}
-        <div className="space-y-6">
+      {/* Detailed Tables - Side by Side */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
           {/* Preliminary Pageant Table */}
           <div className="bg-white rounded-lg shadow-sm border">
             <div className="p-4 border-b bg-blue-600">
@@ -729,6 +854,63 @@ const GenerateReport = () => {
               </table>
             </div>
           </div>
+        </div>
+      {/* Final Results Table - Full Width */}
+      <div className="bg-white rounded-lg shadow-sm border mb-6">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="bg-gray-50">
+                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 border-r">
+                  MALE
+                </th>
+                <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900 border-r">
+                  PRELIMINARY<br />
+                  <span className="text-xs font-normal">40%</span>
+                </th>
+                <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900 border-r">
+                  CORONATION<br />
+                  <span className="text-xs font-normal">60%</span>
+                </th>
+                <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900 border-r">
+                  TOTAL
+                </th>
+                <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900 border-r">
+                  RANKING
+                </th>
+                <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900">
+                  TITLE
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {combinedData.map((participant) => (
+                <tr
+                  key={participant.participant_number}
+                  className="border-b hover:bg-gray-50"
+                >
+                  <td className="px-4 py-3 text-sm font-medium text-gray-900 border-r">
+                    {participant.participant_number}
+                  </td>
+                  <td className="px-4 py-3 text-sm text-gray-900 text-center border-r">
+                    {participant.preliminary_40.toFixed(2)}%
+                  </td>
+                  <td className="px-4 py-3 text-sm text-gray-900 text-center border-r">
+                    {participant.coronation_60.toFixed(2)}%
+                  </td>
+                  <td className="px-4 py-3 text-sm font-semibold text-gray-900 text-center border-r">
+                    {participant.total.toFixed(2)}%
+                  </td>
+                  <td className="px-4 py-3 text-sm font-semibold text-gray-900 text-center border-r">
+                    {participant.ranking}
+                  </td>
+                  <td className="px-4 py-3 text-sm font-semibold text-gray-900 text-center">
+                    {participant.title}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
 
